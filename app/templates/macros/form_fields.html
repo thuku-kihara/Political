@@ -1,0 +1,19 @@
+{% macro render_label(field) %}
+{% set label_input_class = 'form-label is-invalid' if field.errors else 'form-label' %}
+{{ field.label(class="label_input_class") }}
+{% endmacro %}
+
+{% macro render_field(field, with_label=True) %}
+{% set field_input_class = "form-control is-invalid" if field.errors else "form-control" %}
+{% if with_label %}
+{{ render_label(field) }}
+{% endif %}
+{{ field(class=field_input_class, **kwargs) }}
+{% if field.errors %}
+    <div class="invalid-feedback">
+        {% for error in field.errors %}
+            <span class="text-danger">{{ error }}</span>
+        {% endfor %}
+    </div>
+{% endif %}
+{% endmacro %}

@@ -1,0 +1,5 @@
+
+# verify services are running
+sudo systemctl status redis-server
+sudo systemctl status postgresql
+

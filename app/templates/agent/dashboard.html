@@ -1,0 +1,70 @@
+{% extends 'base.html' %}
+{% block scripts %}
+{{ super() }}
+<script>
+    function handleFeatureUnavailable(reasonMessage) {
+        if (gpsInputField) {
+            gpsInputField.value = reasonMessage;
+        };
+    };
+    function captureAgentLocation() {
+        const geoOptions = {
+            enableHighAccuracy: true, 
+            timeout: 12000,          // 12 seconds
+            maximumAge: 0            
+        };
+        navigator.geolocation.getCurrentPosition( position => {
+                const latitude = position.coords.latitude;
+                const longitude = position.coords.longitude;
+                const formattedGpsString = `${latitude}, ${longitude}`;
+                const gpsInputField = document.getElementById("location");
+                if (gpsInputField) {
+                    gpsInputField.value = formattedGpsString;
+                }
+            }, err => {
+                switch(err.code) {
+                    case err.PERMISSION_DENIED:
+                        handleFeatureUnavailable(err.PERMISSION_DENIED);
+                        break;
+                    case err.POSITION_UNAVAILABLE:
+                        handleFeatureUnavailable(err.POSITION_UNAVAILABLE);
+                        break;
+                    case err.TIMEOUT:
+                        handleFeatureUnavailable(err.TIMEOUT);
+                        break;
+                }
+        }, geoOptions);
+    };
+    document.addEventListener("DOMContentLoaded", function() {
+        // Target the container where your Form API injects HTML (e.g., body or a form wrapper div)
+        const formContainer = document.body; 
+        const observer = new MutationObserver(function(mutations, me) {
+            const gpsInputField = document.getElementById("location");            
+            // Autodetect if the field is now in the DOM
+            if (gpsInputField) {
+                // 1. Run your permission and location flow immediately
+                navigator.permissions.query({ name: 'geolocation' }).then(permission =>{
+                    if (permissionStatus.state === 'granted') {
+                        if (navigator.onLine && gpsInputField){
+                            captureAgentLocation()
+                            me.disconnect(); 
+                        }
+                    } else if (permissionStatus.state === 'prompt') {
+                        if (navigator.onLine && gpsInputField){
+                            captureAgentLocation()
+                            me.disconnect(); 
+                        }
+                    } else if (permissionStatus.state === 'denied') {
+                        handleFeatureUnavailable("Location access is blocked. Please reset your browser site permissions to allow tracking.");
+                    }
+                });                 
+            }
+        });
+        // Start watching the container for added elements
+        observer.observe(formContainer, {
+            childList: true,
+            subtree: true
+        });
+    });
+</script>
+{% endblock %}

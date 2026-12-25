@@ -1,0 +1,294 @@
+{% extends 'base.html' %}
+{% block styles %}
+{{ super() }}
+<!-- 1. Include Leaflet CSS -->
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<style>
+    img { 
+        max-width: 100%; 
+    }
+
+    /* GOOD: Explicitly reset Leaflet map tile img limits back to native standards */
+    .leaflet-container img.leaflet-tile {
+        max-width: none !important;
+        max-height: none !important;
+    }
+    /* Base wrapper for the pin */
+    .custom-pin {
+        width: 30px;
+        height: 45px;
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+    }
+    /* The main teardrop body of the pin */
+    .pin-body {
+        width: 30px;
+        height: 30px;
+        border-radius: 50% 50% 0 50%;
+        transform: rotate(-45deg);
+        position: relative;
+        box-shadow: 0 2px 5px rgba(0,0,0,0.3);
+        border: 2px solid white;
+        overflow: hidden; /* Clips the background split gradient */
+    }
+    /* The little triangle pointer at the bottom */
+    .pin-pointer {
+        width: 0;
+        height: 0;
+        border-left: 6px solid transparent;
+        border-right: 6px solid transparent;
+        position: absolute;
+        bottom: 9px;
+        left: 50%;
+        transform: translateX(-50%);
+    }
+    /* Small center dot to look like a map pin */
+    .pin-dot {
+        position: absolute;
+        width: 8px;
+        height: 8px;
+        background-color: white;
+        border-radius: 50%;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%) rotate(45deg);
+        z-index: 10;
+    }
+</style>
+<!-- <script type="importmap">
+{
+    "imports": {
+        "preact": "https://unpkg.com/preact@10.25.4/dist/preact.module.js",
+        "preact/hooks": "https://unpkg.com/preact@10.25.4/hooks/dist/hooks.module.js",
+        "htm": "https://unpkg.com/htm@3.1.1/dist/htm.module.js"
+    }
+}
+</script> -->
+{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <div id="admin-map" data-contacts="{{ contacts | tojson }}"></div>
+    </div>
+    <div class="col">
+        <div class="card">
+            <div class="card-header">
+                <h5>Manage Activity</h5>
+                <span></span>
+            </div>
+            <div class="card-body">
+                <div class="btn-showcase">
+                    <button 
+                        id="manage-sms" type="button" data-bs-toggle="offcanvas" 
+                        data-bs-target="#manageSmsCanvas" aria-controls="offcanvasRight" 
+                        class="btn btn-outline-primary"
+                    >Manage Sms</button>
+                    <button 
+                        id="manage-teams" type="button" data-bs-toggle="offcanvas" 
+                        data-bs-target="#manageTeamsCanvas" aria-controls="offcanvasRight" 
+                        class="btn btn-outline-primary"
+                    >Manage Teams</button>
+                    <button id="manage-groups" type="button" data-bs-toggle="offcanvas" 
+                        data-bs-target="#manageGroupsCanvas" aria-controls="offcanvasRight" 
+                        class="btn btn-outline-primary"
+                    >Manage Groups</button>
+                    <!-- <button id="" class="btn btn-outline-primary"></button> -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<div class="offcanvas offcanvas-end" tabindex="-1" id="manageSmsCanvas" aria-labelledby="manageSmsCanvasLabel">
+    <div class="offcanvas-header">
+        <h5 class="offcanvas-title" id="manageSmsCanvasLabel">Manage SMS</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Close"></button>
+    </div>
+    <div class="offcanvas-body">
+        <div class="row">
+            <div class="accordion" id="smsOffcanvasAccordion">
+                <div class="accordion-item">
+                    <h6 class="accordion-header">
+                        <button 
+                            class="accordion-button" type="button" data-bs-toggle="collapse" 
+                            data-bs-target="#sendSmsAccordion" aria-expanded="true" aria-controls="sendSmsAccordion"
+                        >
+                            New SMS
+                        </button>
+                    </h6>
+                    <div id="sendSmsAccordion" class="accordion-collapse collapse show" data-bs-parent="#smsOffcanvasAccordion">
+                        <div class="accordion-body">
+                            <div class="card">
+                                <div class="card-header"></div>
+                                <div class="card-body">
+                                    <!-- add send sms form here -->
+                                     <form action="" method="post">
+                                        
+                                     </form>
+                                </div>
+                                <div class="card-footer">
+                                    <small class="text-body-secondary">{{ contacts_count }} sms will be sent at a Total price of Ksh. {{ contacts_count * 1.2 }} </small>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="accordion-item">
+                    <h6 class="accordion-header">
+                        <button 
+                            class="accordion-button" type="button" data-bs-toggle="collapse" 
+                            data-bs-target="#smsHistoryAccordion" aria-expanded="true" aria-controls="smsHistoryAccordion"
+                        >
+                            Sms History
+                        </button>
+                    </h6>
+                    <div id="smsHistoryAccordion" class="accordion-collapse collapse show" data-bs-parent="#smsOffcanvasAccordion">
+                        <div class="accordion-body">
+                            {% for sms in sms_texts %}
+                            <div class="card">
+                                <div class="card-header"></div>
+                                <div class="card-body">
+                                    <p class="card-text">{{sms.text_message}}</p>
+                                </div>
+                                <div class="card-footer">
+                                    <small class="text-body-secondary">Total Recepients: {{ sms.recepients.count() }}</small>
+                                </div>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="offcanvas offcanvas-end" tabindex="-1" id="manageGroupsCanvas" aria-labelledby="manageGroupsCanvasLabel">
+    <div class="offcanvas-header">
+        <h5 class="offcanvas-title" id="manageGroupsCanvasLabel">Manage Groups</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Close"></button>
+    </div>
+    <div class="offcanvas-body">
+        ...
+    </div>
+</div>
+<div class="offcanvas offcanvas-end" tabindex="-1" id="manageTeamsCanvas" aria-labelledby="manageTeamsCanvasLabel">
+    <div class="offcanvas-header">
+        <h5 class="offcanvas-title" id="manageTeamsCanvasLabel">Manage Teams</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Close"></button>
+    </div>
+    <div class="offcanvas-body">
+        ...
+    </div>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+{{ super() }}
+
+<!-- 2. Include Leaflet JavaScript -->
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+$(document).ready(function() {
+    const mapElement = document.getElementById('admin-map');
+    
+    // 4. Parse the contacts JSON passed from Jinja
+    const contactData = JSON.parse(mapElement.dataset.contacts);
+    
+    // Default center if no contacts exist (lat, lng)
+    let defaultCenter = [-1.286389, 36.817222]; 
+    let defaultZoom = 10;
+
+    // If we have locations, center the map roughly on the first location initially
+    if (contactData.length > 0 && contactData[0].location) {
+        defaultCenter = [contactData[0].location.lat, contactData[0].location.lng];
+        defaultZoom = 12;
+    }
+
+    // 5. Initialize the map
+    const map = L.map('admin-map').setView(defaultCenter, defaultZoom);
+    // 'https://{s}.tile.openstreetmap.de/tiles/osmde/{z}/{x}/{y}.png'
+    // 6. Load and display OpenStreetMap map tiles
+    L.tileLayer('https://{s}.tile.openstreetmap.de/tiles/osmde/{z}/{x}/{y}.png', {
+        maxZoom: 19,
+        minZoom: 1,
+        updateWhenIdle: false, // Loads new tiles during the zoom animation rather than waiting until it stops
+        keepBuffer: 4,
+        attribution: '© OpenStreetMap contributors'
+    }).addTo(map);
+
+    map.on('zoomend', function() {
+        map.invalidateSize({ animate: false });
+    });
+
+    setTimeout(function() {
+        map.invalidateSize();
+    }, 200);
+
+    // 7. Loop through the JSON data and drop standard pins (markers)
+    const markers = [];
+    
+    contactData.forEach(function(contact) {
+        if (contact.location && contact.location.lat && contact.location.lng) {
+            let topColor = "";
+            let bottomColor = "";
+            let isWholeRed = (contact.is_valid === false || contact.is_valid === "false");
+
+            if (isWholeRed) {
+                // If invalid, the entire pin forces to red
+                topColor = "#dc3545"; // Red
+                bottomColor = "#dc3545"; // Red
+            } else {
+                // Condition 1: Carrier Top Half
+                topColor = contact.carrier.toLowerCase() === "safaricom" ? "#28a745" : "#dc3545";
+                
+                // Condition 2: M-Pesa Verified Bottom Half
+                bottomColor = contact.is_mpesa_verified ? "#28a745" : "#fd7e14"; // Green vs Orange
+            }
+
+            // # Because the teardrop is rotated -45deg, a standard vertical gradient maps perfectly as top/bottom halves
+            const backgroundGradient = `linear-gradient(135deg, ${topColor} 50%, ${bottomColor} 50%)`;
+
+            // 1. Define custom HTML layout for this specific pin
+            const customIcon = L.divIcon({
+                className: 'custom-pin-container', // Clear Leaflet's default white box styles
+                iconSize: [],
+                iconAnchor: [], // Anchors the very bottom tip to the coordinates
+                popupAnchor: [0, -40],
+                html: `
+                    <div class="custom-pin">
+                        <div class="pin-body" style="background: ${backgroundGradient};">
+                            <div class="pin-dot"></div>
+                        </div>
+                        <div class="pin-pointer" style="border-top: 8px solid ${bottomColor};"></div>
+                    </div>
+                `
+            });
+
+            // 2. Add the custom HTML icon to your map marker
+            const marker = L.marker([contact.location.lat, contact.location.lng], { icon: customIcon })
+                .addTo(map)
+                .bindPopup(
+                `<div class="map-popup">
+                    <h3>${contact.name}</h3>
+                    <p><strong>Carrier:</strong> ${contact.carrier || 'Unknown'}</p>
+                    <p><strong>M-Pesa status:</strong> ${contact.is_mpesa_verified ? 'Verified' : 'Unverified'}</p>
+                    <p><strong>Status:</strong> ${contact.is_valid ? 'Active' : 'Invalid Data'}</p>
+                </div>`
+            );
+        }
+    });
+
+    // 8. Automatically zoom and adjust map bounds to fit all pins perfectly
+    if (markers.length > 0) {
+        const group = new L.featureGroup(markers);
+        map.fitBounds(group.getBounds().pad(0.1)); // padding keeps pins away from absolute screen edges
+    }
+});
+</script>
+{% endblock %}
